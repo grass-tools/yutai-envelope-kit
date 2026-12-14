@@ -1,0 +1,17 @@
+# 実データ（持ち株・条件表の下書き・全社の表）は GitHub に上げない
+data/real/
+
+# 鍵・パスワード
+.env
+.env.*
+!.env.example
+
+# macOS
+.DS_Store
+
+# ブックマーク登録用の1行（tools/build-bookmarklet.py で作り直す）
+tools/*.bookmarklet.txt
+
+# 配る版の書き出しの目印と、見本で作った条件表
+.yutai-dist
+data/sample/setup/conditions.tsv

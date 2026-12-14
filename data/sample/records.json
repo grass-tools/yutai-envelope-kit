@@ -1,0 +1,14 @@
+[
+ {"month":"0000-00","owner":"A","code":"9001","name":"架空食品","shares":100,"start":"2026/01/10","basis":"証券会社の履歴","copied":"2027-03-25"},
+ {"month":"0000-00","owner":"A","code":"9002","name":"架空商事","shares":100,"start":"2025/01/10","basis":"証券会社の履歴","copied":"2027-03-25"},
+ {"month":"0000-00","owner":"A","code":"9003","name":"架空電機","shares":100,"start":"2026/11/20","basis":"証券会社の履歴","copied":"2027-03-25"},
+ {"month":"0000-00","owner":"B","code":"9003","name":"架空電機","shares":200,"start":"2025/02/01","basis":"証券会社の履歴","copied":"2027-03-25"},
+ {"month":"0000-00","owner":"A","code":"9004","name":"架空鉄道","shares":100,"start":"2024年より前","basis":"証券会社の履歴","copied":"2027-03-25"},
+ {"month":"0000-00","owner":"A","code":"9005","name":"架空化学","shares":100,"start":"2025/01/01","basis":"証券会社の履歴","copied":"2027-03-25"},
+ {"month":"0000-00","owner":"A","code":"9006","name":"架空通信","shares":100,"start":"2024年より前","basis":"証券会社の履歴","copied":"2027-03-25"},
+ {"month":"0000-00","owner":"A","code":"9007","name":"架空建設","shares":100,"start":"2025/01/01","basis":"証券会社の履歴","copied":"2027-03-25"},
+ {"month":"0000-00","owner":"A","code":"9008","name":"架空銀行","shares":100,"start":"2025/01/01","basis":"証券会社の履歴","copied":"2027-03-25"},
+ {"month":"0000-00","owner":"A","code":"9009","name":"架空薬品","shares":100,"start":"2027/03/20","basis":"貼り付けで初めて確認","copied":"2027-03-25"},
+ {"month":"2027-04","owner":"A","code":"9001","name":"架空食品","shares":100,"start":"2026/01/10","basis":"証券会社の履歴","copied":"2027-04-25"},
+ {"month":"2027-04","owner":"A","code":"9010","name":"架空機械","shares":100,"start":"2027/04/25","basis":"貼り付けで初めて確認","copied":"2027-04-25"}
+]
