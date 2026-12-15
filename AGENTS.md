@@ -37,7 +37,7 @@
 | 対象月を出し、送り済みか（送信済み＝5）・持ち株ファイルがあるか（あり＝0、なし＝3、証券会社の新しい CSV がある＝4）。`--for 2026-12` で対象月を決める。`--pretend-missing` はテスト用 | `node tools/monthly.js check` |
 | 最新の持ち株ファイルを記録し、対象月の一覧を作る（定期タスクが使う。`--no-file` は前の記録で） | `node tools/monthly.js prepare --for 2026-12` |
 | 送ったあと、控えを残し持ち株ファイルをゴミ箱へ | `node tools/monthly.js done` |
-| 今月見る会社を出す（条件表の見張り。翌月が権利月の「あり」・「なし」「未確認」から20社・条件表に無い持ち株） | `node tools/watch.js list --for 2027-01` |
+| 今月見る会社を出す（条件表の見張り。その月に封筒が届く会社・翌月が権利月の「あり」・「なし」「未確認」から20社・条件表に無い持ち株） | `node tools/watch.js list --for 2027-01` |
 | 見張りの結果を1社1行で控えに残す（結果は 変化なし・直した・未確認にした・読めず・足した） | `node tools/watch.js log --for 2027-01 銘柄コード 結果 "メモ"` |
 | 見張りを架空データで試す（`tools/watch.js` を直したら必ず） | `node tools/test-watch.js` |
 | 架空データで一覧を作る（テスト送信用） | `node tools/monthly.js prepare --sample` |

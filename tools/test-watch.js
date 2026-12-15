@@ -72,17 +72,59 @@ ok(l9004.startsWith('巡回（あり・権利月が読めない'), '権利月が
 ok(l9004.includes('公式でないサイト由来・開かない') && !l9004.includes('kabuyutai'), '公式でないURLは出さない');
 
 // 権利月前が30社以上の月は巡回しない
+const forget = () => fs.rmSync(path.join(real, 'watch-listed.tsv'), { force: true });   // その月に出した会社の控えを消し、初めての list に戻す
+forget();
 const many = []; for (let i = 0; i < 30; i++) many.push(row(String(9400 + i), '架空三十' + i, 'あり', '4'));
 fs.appendFileSync(path.join(real, 'conditions.tsv'), '\n' + many.join('\n'));
 fs.appendFileSync(path.join(dl, '持ち株_2026-12-28.tsv'), '\n' + many.map(x => x.split('\t')[0] + '\t名\t100\t2026/12/28').join('\n'));
 r = run('list', '--for', '2027-03');
-ok(/権利月前 30・巡回 0/.test(r.stdout), '権利月前が30社以上の月は巡回しない');
+ok(/届く月 0・権利月前 30・巡回 0/.test(r.stdout), '権利月前が30社以上の月は巡回しない');
 
 // 持ち株ファイルが無ければ保有の記録の最新分を使う
 fs.rmSync(path.join(dl, '持ち株_2026-12-28.tsv'));
 fs.writeFileSync(path.join(real, 'records.tsv'), ['記録月\t名義\t銘柄コード\t銘柄名\t株数\t保有開始\t保有開始の根拠\tコピー日', '2026-11\tA\t9001\t架空二月\t100\t\t\t2026/11/01', '2026-12\tA\t9002\t架空三月\t100\t\t\t2026/12/01'].join('\n'));
 r = run('list', '--for', '2027-02');
 ok(r.stdout.includes('保有の記録（2026-12-01') && r.stdout.includes('\t9002\t') && !r.stdout.includes('\t9001\t'), '持ち株ファイルが無ければ記録の最新分を使う');
+
+// 対象月に封筒が届く会社も見る（前の年に見たあとで廃止された会社を、判定の前に拾うため）
+const ships = (code, name, ari, months, ship) => { const r = row(code, name, ari, months).split('\t'); r[11] = ship; return r.join('\t'); };
+fs.appendFileSync(path.join(real, 'conditions.tsv'), '\n' + [ships('9501', '架空届く', 'あり', '12', '12>3'), ships('9502', '架空売った', 'あり', '12', '12>3'), ships('9503', '架空前に売った', 'あり', '12', '12>3'),
+  ships('9504', '架空去年だけ', 'あり', '12', '2025/12>3'), ships('9505', '架空今回だけ', 'あり', '12', '2026/12>3'), ships('9506', '架空両方', 'あり', '4,12', '4>7,12>3'), ships('9507', '架空未確認届く', '未確認', '', '12>3'), ships('9508', '架空なし届く', 'なし', '', '12>3')].join('\n'));
+const rec = (m, code, day) => [m, 'A', code, '名' + code, '100', '2020/01/01', '', day].join('\t');
+const now5 = ['9501', '9504', '9505', '9506', '9507', '9508'];
+fs.writeFileSync(path.join(real, 'records.tsv'), ['記録月\t名義\t銘柄コード\t銘柄名\t株数\t保有開始\t保有開始の根拠\tコピー日', rec('2026-06', '9503', '2026/06/28'),
+  ...[...now5, '9502'].map(c => rec('2026-12', c, '2026/12/28')), ...now5.map(c => rec('2027-02', c, '2027/02/26'))].join('\n'));
+forget();
+r = run('list', '--for', '2027-03');
+const arr = r.stdout.split('\n').filter(l => /^届く月（|^届く月・/.test(l)), has = c => arr.some(l => l.split('\t')[1] === c);
+ok(has('9501') && arr[0].startsWith('届く月（12月の権利分）'), '対象月に封筒が届く会社が、権利月つきで出る');
+ok(has('9502'), '権利日のあとに売った会社も出る');
+ok(!has('9503'), '権利日より前に売った会社は出ない');
+ok(!has('9504') && has('9505'), '年つきの届く月は、その年の権利日の分だけ出る');
+ok(has('9506') && arr.some(l => l.startsWith('届く月・権利月前（12月の権利分）\t9506')) && r.stdout.split('\n').filter(l => l.includes('\t9506\t')).length === 1, '届く月と権利月前の両方に当たる会社は1回だけ');
+ok(has('9507') && r.stdout.split('\n').filter(l => l.includes('\t9507\t')).length === 1, '「未確認」の会社も届く月に出て、巡回と重ならない');
+ok(!has('9508'), '「なし」の会社は届く月に出ない');
+ok(r.stdout.split('\n')[2].startsWith('届く月'), '届く月の会社を先に出す');
+ok(!run('list', '--for', '2027-02').stdout.includes('届く月（'), '届かない月には出ない');
+run('list', '--for', '2027-03');
+// 廃止で「なし」に直すと list から外れるが、「直した」は記録できる
+const condNow = fs.readFileSync(path.join(real, 'conditions.tsv'), 'utf8').split('\n').map(l => /^950[12]\t/.test(l) ? row(l.slice(0, 4), '架空廃止', 'なし', '') : l).join('\n');
+fs.writeFileSync(path.join(real, 'conditions.tsv'), condNow);
+ok(run('log', '--for', '2027-03', '9501', '直した', '廃止').status === 0 && run('log', '--for', '2027-03', '9502', '直した', '廃止').status === 0, '廃止で「なし」に直した会社も「直した」と記録できる（売った会社も）');
+ok(run('log', '--for', '2027-03', '9503', '直した').status === 1, 'list に出ていない会社は「直した」でも断る');
+const kinds = fs.readFileSync(path.join(real, 'watch.tsv'), 'utf8').split('\n').map(l => l.split('\t')).filter(c => /^950[12]$/.test(c[2])).map(c => c[4]);
+ok(kinds.length === 2 && kinds.every(k => k === '届く月'), '控えの区分は list に出たときのまま');
+run('list', '--for', '2027-04');
+ok(run('log', '--for', '2027-03', '9502', '直した', '翌月に記録').status === 0, '次の月の list のあとでも、前の月の廃止を記録できる');
+// 記録にまだ無く、持ち株ファイルにだけある会社も届く月に出る／届く月と権利月前を足して30社以上なら巡回しない
+const soon = Array.from({ length: 28 }, (_, i) => String(9600 + i));
+fs.appendFileSync(path.join(real, 'conditions.tsv'), '\n' + [...soon.map(c => ships(c, '架空五月' + c, 'あり', '2', '2>5')), row('9701', '架空六月一', 'あり', '6'), row('9702', '架空六月二', 'あり', '6'), ships('９７０３', '架空全角', 'あり', '2', '2>5')].join('\n'));
+fs.writeFileSync(path.join(dl, '持ち株_2027-04-28.tsv'), ['銘柄コード\t銘柄名\t保有数\tコピー日', ...[...soon, '9701', '9702', '9703', '9100', '9101'].map(c => c + '\t名\t100\t2027/04/28')].join('\n'));
+r = run('list', '--for', '2027-05');
+ok(/届く月 29・権利月前 2・巡回 0/.test(r.stdout), '持ち株ファイルにだけある会社（条件表が全角でも）も届く月に出て、合わせて30社以上なら巡回しない');
+fs.writeFileSync(path.join(real, 'conditions.tsv'), fs.readFileSync(path.join(real, 'conditions.tsv'), 'utf8').split('\n').map(l => /^960[0-4]\t/.test(l) ? row(l.slice(0, 4), '架空廃止', 'なし', '') : l).join('\n'));
+ok(/巡回 0/.test(run('list', '--for', '2027-05').stdout), '途中で「なし」に直しても、同じ月の巡回は増えない');
+fs.rmSync(path.join(dl, '持ち株_2027-04-28.tsv'));
 
 // 控えに壊れた行（見出しなし・コード空・列不足・CRLF）があっても数を間違えない
 fs.writeFileSync(path.join(real, 'watch.tsv'), '﻿2027-04-01\t2027-04\t9001\t架空二月\t権利月前\t直した\tx\r\n2027-04-01\t2027-04\t\t\t\t変化なし\t\r\n壊れた行\r\n');
