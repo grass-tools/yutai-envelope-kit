@@ -1,7 +1,7 @@
 // 案B：毎月1〜7日に Mac で動かす（送り済みの月は何もしない）判定と記録（Gmail で送るのは Claude の定期タスク）。
 // 判定とメール文は tools/judge.js。条件表の見張りは tools/watch.js（その月の結果をメールに1〜2行足す）。
 //
-//   node tools/monthly.js check             1行目に「対象月：yyyy-MM」。続けて、その月を送り済みか（送信済み＝終了コード5）、記録より新しい持ち株ファイルがあるか（あり＝0、なし＝3）
+//   node tools/monthly.js check             1行目に「対象月：yyyy-MM」。続けて、その月を送り済みか（送信済み＝終了コード5）、記録より新しい持ち株ファイルがあるか（あり＝0、なし＝3）。証券会社の CSV で使う人（data/real/accounts.json がある人）は、新しい保有一覧の CSV があれば「CSVあり」（終了コード4。tools/broker-csv.js で持ち株ファイルに変えてから、もう一度 check）
 //   node tools/monthly.js check --for 2026-12  対象月を決めて調べる（返事のあとの調べ直しで使う）
 //   node tools/monthly.js check --pretend-missing  テスト用：あっても「なし」と答える
 //   node tools/monthly.js prepare --for 2026-12  最新の持ち株ファイルを保有の記録に足し、その月の一覧（合計・内訳・PDF つき。tools/summary.js）を data/real/outbox.json に作る（返事が月をまたいでも、案内した月の分を作る。--for を省くと今月）
@@ -10,11 +10,12 @@
 //   node tools/monthly.js prepare --sample  架空データ（data/sample/）で一覧を作る（テスト送信用。実データに触らない）
 //   node tools/monthly.js prepare --month 2027-06  ほかの月の見本を作る（今の記録で判定。記録・控え・ゴミ箱には触らない）
 //
-// 置き場：持ち株ファイル（ブックマーク「持ち株を保存」で作る）は ~/Downloads/持ち株_*.tsv。記録は data/real/（records.tsv・sent.tsv・outbox.json。Git の外）。
+// 置き場：持ち株ファイル（証券会社の CSV から tools/broker-csv.js で作る。作った本人はブックマークでも作る）は ~/Downloads/持ち株_*.tsv。記録は data/real/（records.tsv・sent.tsv・outbox.json。Git の外）。
 const fs = require('fs'), path = require('path'), os = require('os');
 const root = path.join(__dirname, '..'), real = path.join(root, 'data/real');
 const g = require('./judge.js');
 const watch = require('./watch.js');
+const csv = require('./broker-csv.js');  // 証券会社の CSV
 const S = require('./summary.js');  // 合計・内訳・PDF つきのメール（出力は data/real/preview/）
 
 const DL = process.env.YUTAI_DOWNLOADS || path.join(os.homedir(), 'Downloads');
@@ -36,7 +37,7 @@ const ymd = d => d.getFullYear() + '/' + String(d.getMonth() + 1).padStart(2, '0
 
 function loadRecordRows() {
   if (fs.existsSync(F.records)) return readTsv(F.records).slice(1);
-  if (!fs.existsSync(F.initial)) throw new Error('保有開始の初期分（data/real/records-initial.tsv）がありません。手順書 docs/install.md の4で作ってください。');
+  if (!fs.existsSync(F.initial)) throw new Error('保有開始の初期分（data/real/records-initial.tsv）がありません。手順書 docs/install.md の3で作ってください。');
   return readTsv(F.initial).filter(r => r[0] !== '記録月');
 }
 const toRecord = r => { const o = toObj(RECORD_HEAD, r), c = toDate(o['コピー日']);
@@ -126,9 +127,12 @@ function cmdCheck(pretendMissing, target) {
   if (pretendMissing) { console.log('なし：ダウンロードに持ち株_*.tsv がありません（テスト用の「無いふり」）'); return 3; }
   if (sentMonths().has(month)) { console.log('送信済み：' + month + ' の一覧は送ってあります'); return 5; }
   const found = copies(), ts = loadRecordRows().map(r => toDate(r[7])).filter(Boolean).map(d => d.getTime());
-  if (!found.length) { if (recentRecord(ts.length ? Math.max(...ts) : 0, month)) return 0; console.log('なし：ダウンロードに持ち株_*.tsv がありません'); return 3; }
-  const last = ts.length ? Math.max(...ts) : 0, d = toDate(path.basename(found[0].file));
+  const last = ts.length ? Math.max(...ts) : 0, d = found.length ? toDate(path.basename(found[0].file)) : null;
+  // 読み込んでいない CSV が持ち株ファイルより新しければ、先にそれを読み込む
+  const fresh = csv.newHoldings().filter(f => !d || f.day > d);
+  if (fresh.length) { console.log('CSVあり：' + fresh.map(f => f.name).join('、') + '（node tools/broker-csv.js find で誰の分かを見る）'); return 4; }
   if (d && d.getTime() > last) { console.log('あり：' + path.basename(found[0].file)); return 0; }
+  if (!found.length) { if (recentRecord(last, month)) return 0; console.log('なし：ダウンロードに' + (fs.existsSync(path.join(real, 'accounts.json')) ? '新しい保有一覧の CSV' : '持ち株_*.tsv') + 'がありません'); return 3; }
   if (recentRecord(last, month)) return 0;
   console.log('なし：' + path.basename(found[0].file) + ' は記録済みの古いファイルです');
   return 3;

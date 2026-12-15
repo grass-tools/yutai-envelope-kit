@@ -9,7 +9,7 @@ data/real/
 # macOS
 .DS_Store
 
-# ブックマーク登録用の1行（tools/build-bookmarklet.py で作り直す）
+# 作った本人用の道具が書き出す1行
 tools/*.bookmarklet.txt
 
 # 配る版の書き出しの目印と、見本で作った条件表

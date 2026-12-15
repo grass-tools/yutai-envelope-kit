@@ -105,7 +105,7 @@ function ownerWarnings(paste, known) {
     if (seen[inst]) return; seen[inst] = true;
     if (!/[（(][^（）()]+[）)]/.test(inst)) out.push('口座名「' + inst + '」に名義のかっこがありません。同じ人の株が別の名義として数えられます。');
     else if (ACCOUNT_KIND.test(o)) out.push('口座名「' + inst + '」の名義が「' + o + '」と読めます。かっこは名義の1つだけにしてください。');
-    else if (known && known.length && known.indexOf(o) < 0) out.push('名義「' + o + '」は前の記録にありません。口座名を変えたなら元に戻してください（保有開始が引き継がれません）。');
+    else if (known && known.length && known.indexOf(o) < 0) out.push('名義「' + o + '」は前の記録にありません。口座名（CSV で使う人は呼び名）を変えたなら元に戻してください（保有開始が引き継がれません）。');
   });
   return out;
 }
@@ -236,11 +236,11 @@ function judge(cond, h, rightsDate) {
     if (held + 0.02 >= keep) return { kind: '開ける', reason: keep + '年以上の保有を満たす' + note };
     if (st.before2024) return { kind: '要確認', reason: '2024年より前から保有。' + keep + '年以上かを確かめる' };
     if (String(h.basis || '').indexOf(UNKNOWN_START) >= 0) return { kind: '要確認', reason: '保有開始が分からない（最初の記録から保有。' + keep + '年以上が必要）' };
-    if (h.firstSeen && keep - held <= 0.1) return { kind: '要確認', reason: '保有開始は貼り付けからの推定。' + keep + '年にわずかに届かない' };
+    if (h.firstSeen && keep - held <= 0.1) return { kind: '要確認', reason: '保有開始は、最初に記録した日からの推定。' + keep + '年にわずかに届かない' };
     return { kind: '開けなくてよい', reason: '保有期間不足（' + held.toFixed(1) + '年、' + keep + '年から）' };
   }
   if (h.startDate && h.startDate > rightsDate) {
-    if (h.firstSeen) return { kind: '要確認', reason: '権利日の後に初めて確認。権利日より前に買ったか確かめる' };
+    if (h.firstSeen || String(h.basis || '').indexOf(UNKNOWN_START) >= 0) return { kind: '要確認', reason: '権利日の後に初めて確認。権利日より前に買ったか確かめる' };
     return { kind: '開けなくてよい', reason: '権利日より後に購入' };
   }
   return { kind: '開ける', reason: '条件を満たす' + note };
