@@ -250,7 +250,7 @@ function judge(cond, h, rightsDate) {
  * 今月の封筒一覧と警告を作る。records：記録（{month, owner, code, name, shares, start, basis, copied}）
  */
 function buildList(conds, records, now, month) {
-  var out = [], warns = [], seen = {}, unsure = [];
+  var out = [], warns = [], seen = {}, unsure = [], noMonth = [];
   var latest = records.length ? Math.max.apply(null, records.map(function (r) { return r.copied || 0; })) : 0;
   conds.forEach(function (c) {
     var code = half(c['銘柄コード']), ari = half(c['優待あり']);
@@ -259,8 +259,7 @@ function buildList(conds, records, now, month) {
     if (ari === 'なし') return;
     var ship = parseShipping(c['発送月']);
     if (!ship.length) {
-      if (ari === 'あり') warns.push('条件表の「発送月」が読めない：' + code + ' ' + c['銘柄名']);
-      else if (records.some(function (r) { return r.code === code && r.shares > 0; })) unsure.push(code + ' ' + c['銘柄名']);
+      if (records.some(function (r) { return r.code === code && r.shares > 0; })) (ari === 'あり' ? noMonth : unsure).push(code + ' ' + c['銘柄名']);
       return;
     }
     // 年2回などで、一部の権利月だけ届く月が無いと、その回は一覧に出ないので知らせる（持ったことのある銘柄だけ）
@@ -296,6 +295,7 @@ function buildList(conds, records, now, month) {
     if (isNaN(min) || sum < min) return;
     xs.forEach(function (x) { x.kind = '要確認'; x.reason = '名義ごとでは株数不足。' + xs.map(function (y) { return y.owner; }).join('・') + 'の合計は' + sum + '株（同じ人の口座なら開ける）'; });
   });
+  if (noMonth.length) warns.push('優待はあるが、届く月が分からず一覧に出ない銘柄。封筒が来たら開けて確かめる：' + noMonth.join('、'));
   if (unsure.length) warns.push('優待があるか未確認で、届く月も分からない銘柄。封筒が来たら開けて確かめる：' + unsure.join('、'));
   var missing = records.filter(function (r) { return r.copied === latest && !seen[r.code]; })
     .map(function (r) { return r.code + ' ' + r.name; }).filter(function (x, i, a) { return a.indexOf(x) === i; });

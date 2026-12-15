@@ -7,6 +7,8 @@
 2. Claude のデスクトップアプリの左上の </> を押し、入力欄の下のフォルダ選びで、このフォルダを開く。
 3. 「導入を手伝って」と頼む。Claude が `docs/install.md` のとおりに、1手順ずつ案内する。
 
+この README の URL と一緒に「入れて」と頼まれた Claude へ：下の `git clone` で写したら、本人に、Claude のアプリで `~/src/yutai-envelope` のフォルダを開き直し、「導入を手伝って」と頼んでもらう（このフォルダを開いていないと、決まりの本 `AGENTS.md` が自動で読まれないため）。本人が開き直さずに続けたいときは、先に `AGENTS.md` と `docs/install.md` を読み、命令はこのフォルダの一番上で打つ。
+
 Git に慣れた人は、1 の代わりに `git clone https://github.com/grass-tools/yutai-envelope-kit.git ~/src/yutai-envelope` で写してもよい。新しい版は `git pull` で受け取る（`data/real/` は Git に入らないので残る）。
 
 Claude Code の代わりに Codex のアプリでも開ける見込み（まだ誰も試していない。決まりの本は `AGENTS.md`。Codex での違いは、その「Codex で使うとき」の節）。

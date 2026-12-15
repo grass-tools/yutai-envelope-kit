@@ -60,6 +60,11 @@ const unsure = code => g.buildList([{ '銘柄コード': '9201', '銘柄名': '�
   .warns.filter(w => w.indexOf('届く月も分からない') >= 0).join();
 check('未確認で届く月が無ければ知らせる', unsure('9201').indexOf('9201 架空書店') >= 0, true);
 check('持っていなければ知らせない', unsure('9999'), '');
+const noMonth = code => g.buildList([{ '銘柄コード': '9202', '銘柄名': '架空食堂', '優待あり': 'あり', '権利月': '6,12', '最低株数': 100, '継続保有_年': 0, '発送月': '' }],
+  [{ month: '2026-08', owner: 'A', code: code, name: '架空食堂', shares: 100, start: '2025/01/01', basis: '証券会社の履歴', copied: new Date(2026, 7, 25).getTime() }], june, 6)
+  .warns.filter(w => w.indexOf('一覧に出ない銘柄') >= 0).join();
+check('優待はあるが届く月が無ければ知らせる', noMonth('9202').indexOf('9202 架空食堂') >= 0, true);
+check('優待があり届く月が無くても、持っていなければ知らせない', noMonth('9999'), '');
 const st = '株数:100株以上 内容:図書カード1,000円分（年2回） / 株数:1,000株以上 内容:図書カード3,000円分';
 check('中身は株数に合う段から', g.contentFor(st, 200), '図書カード1,000円分');
 check('多く持てば上の段', g.contentFor(st, 1000), '図書カード3,000円分');
